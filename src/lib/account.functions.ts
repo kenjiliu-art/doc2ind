@@ -11,7 +11,7 @@ export const getAccountOverview = createServerFn({ method: "GET" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const [{ data: purchases }, { data: failures }, { data: roles }] =
+    const [{ data: purchases, error: purchasesError }, { data: failures }, { data: roles }] =
       await Promise.all([
         supabase
           .from("purchases")
@@ -30,6 +30,7 @@ export const getAccountOverview = createServerFn({ method: "GET" })
           .limit(5),
         supabase.from("user_roles").select("role").eq("user_id", userId),
       ]);
+    if (purchasesError) throw new Error(`Could not load purchases: ${purchasesError.message}`);
 
     const now = Date.now();
     const lifetime = purchases?.find((p: any) => p.kind === "lifetime");
